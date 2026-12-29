@@ -77,7 +77,7 @@ template<bool subtract> static Value asls(int,Args a){
         }
         char side='L';
         int kd=2,rhs=1,ld=3,info=0;
-        dpbsv_(&side,&n,&kd,&rhs,band.data(),&ld,z.data(),&n,&info);
+        HJ_LAPACK(dpbsv)(&side,&n,&kd,&rhs,band.data(),&ld,z.data(),&n,&info);
         check(info==0,"ベースライン計算が不安定です");
         bool changed=false;
         for(int i=0;i<n;++i){

@@ -16,8 +16,8 @@ plugin = root / "hajimu_signal.hjp"
 def invoke(src):
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         script = Path(tmp) / "test.jp"
-        script.write_text(f'取り込む "{plugin}" として S\n' + src, encoding="utf-8")
-        p = subprocess.run([binary, script], cwd=tmp, capture_output=True, text=True, timeout=45)
+        script.write_text(f'取り込む "{plugin.as_posix()}" として S\n' + src, encoding="utf-8")
+        p = subprocess.run([binary.as_posix(), script.as_posix()], cwd=tmp, capture_output=True, encoding="utf-8", timeout=45)
         assert p.returncode == 0 and not p.stderr, (p.returncode, p.stderr, p.stdout[-300:])
         return p.stdout.splitlines()
 

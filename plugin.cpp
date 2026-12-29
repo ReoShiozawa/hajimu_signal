@@ -1,7 +1,20 @@
 #include "common.hpp"
 #include "numeric.hpp"
+#ifdef __APPLE__
 #define ACCELERATE_NEW_LAPACK
 #include <Accelerate/Accelerate.h>
+#define HJ_LAPACK(name) name##_
+#else
+#ifdef _WIN32
+#include <openblas/cblas.h>
+#include <openblas/lapack.h>
+#else
+#include <cblas.h>
+#include <lapack.h>
+#endif
+static_assert(sizeof(lapack_int)==sizeof(int),"LP64 OpenBLAS required");
+#define HJ_LAPACK(name) LAPACK_##name
+#endif
 #include <set>
 
 using Vec=vector<double>;
@@ -19,7 +32,18 @@ static void validate(const Vec& v){
 }
 static Value result(const Vec& v){
     validate(v);
+#if defined(_WIN32) && !defined(HAJIMU_HOST_UCRT)
+    // The interpreter releases returned numeric buffers with its own CRT.
+    Value out{};
+    out.type=VALUE_NUMERIC_ARRAY;
+    out.numeric_array.dtype=NUMERIC_DTYPE_F64;
+    out.numeric_array.length=int(v.size());
+    out.numeric_array.capacity=max(1,int(v.size()));
+    out.numeric_array.data=hostAllocate(sizeof(double)*out.numeric_array.capacity);
+    if(!v.empty()) memcpy(out.numeric_array.data,v.data(),sizeof(double)*v.size());
+#else
     auto out=hajimu_numeric_from_f64_copy(v.data(),int(v.size()));
+#endif
     check(out.numeric_array.data,"メモリ不足");
     return out;
 }

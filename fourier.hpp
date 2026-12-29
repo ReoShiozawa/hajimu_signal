@@ -10,6 +10,9 @@ struct Spectrum {
     }
 };
 
+static constexpr double fftPi=3.14159265358979323846;
+
+#if defined(__APPLE__) && !defined(HAJIMU_PORTABLE_FFT)
 class Radix2 {
     int exponent=0;
     FFTSetupD setup;
@@ -31,6 +34,53 @@ public:
     }
 };
 
+#else
+// Iterative decimation in time. Reuse exact-angle twiddles for Bluestein's
+// three transforms instead of accumulating phase error by multiplication.
+class Radix2 {
+    int n;
+    Vec cosine,sine;
+public:
+    explicit Radix2(int size):n(size),cosine(n/2),sine(n/2){
+        for(int i=0;i<n/2;i++){
+            double angle=2*fftPi*i/n;
+            cosine[i]=cos(angle);
+            sine[i]=sin(angle);
+        }
+    }
+    void run(Spectrum& x,bool inverse=false) const {
+        check(n==x.size() && n>=2 && !(n&(n-1)),"FFT長が不正です");
+        for(int i=1,j=0;i<n;i++){
+            int bit=n/2;
+            while(j&bit){j^=bit;bit>>=1;}
+            j^=bit;
+            if(i<j){
+                swap(x.re[i],x.re[j]);
+                swap(x.im[i],x.im[j]);
+            }
+        }
+        for(int width=2;width<=n;width*=2){
+            int half=width/2,stride=n/width;
+            for(int start=0;start<n;start+=width){
+                for(int j=0;j<half;j++){
+                    int i=start+j,k=i+half,t=j*stride;
+                    x.multiply(k,cosine[t],inverse?sine[t]:-sine[t]);
+                    double re=x.re[k],im=x.im[k];
+                    x.re[k]=x.re[i]-re;
+                    x.im[k]=x.im[i]-im;
+                    x.re[i]+=re;
+                    x.im[i]+=im;
+                }
+            }
+        }
+        if(inverse) for(int i=0;i<n;i++){
+            x.re[i]/=n;
+            x.im[i]/=n;
+        }
+    }
+};
+#endif
+
 static void forward(Spectrum& x){
     int n=x.size();
     if(n==1) return;
@@ -43,7 +93,7 @@ static void forward(Spectrum& x){
     while(m<2*n-1) m*=2;
     Spectrum a(m),b(m);
     for(int i=0;i<n;++i){
-        double theta=M_PI*((int64_t(i)*i)%(2*n))/n;
+        double theta=fftPi*((int64_t(i)*i)%(2*n))/n;
         double c=cos(theta),s=sin(theta);
         a.re[i]=x.re[i];a.im[i]=x.im[i];
         a.multiply(i,c,-s);
@@ -117,7 +167,7 @@ static Value welch(int,Args a){
     Vec w(n),power(n/2+1);
     double energy=0;
     for(int i=0;i<n;++i){
-        w[i]=0.5-0.5*cos(2*M_PI*i/n);
+        w[i]=0.5-0.5*cos(2*fftPi*i/n);
         energy+=w[i]*w[i];
     }
     Spectrum x(n);
@@ -143,7 +193,7 @@ static Value windowed(int,Args a){
     int n=y.size();
     check(n>=3,"窓関数には3点以上必要です");
     for(int i=0;i<n;++i){
-        double t=2*M_PI*i/(n-1);
+        double t=2*fftPi*i/(n-1);
         y[i]*=k=="hann"?0.5-0.5*cos(t):k=="hamming"?0.54-0.46*cos(t):
               0.42-0.5*cos(t)+0.08*cos(2*t);
     }

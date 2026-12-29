@@ -1,8 +1,8 @@
-# hajimu_signal 0.1.0
+# hajimu_signal 0.1.1
 
 ## 公式パッケージの導入
 
-v0.1.0 は macOS arm64 向けです。はじむ v1.6.0 で検証しています。
+v0.1.1 の対象は macOS arm64、Linux x64（Ubuntu 24.04）、Windows x64（MSYS2 UCRT64）です。はじむ v1.6.0 を使用します。
 新しいプロジェクトでは最初に `nihongo pkg init` を実行します。
 
 ```sh
@@ -12,8 +12,8 @@ nihongo pkg add hajimu_signal
 はじむからは `取り込む "hajimu_signal" として P` で使用できます。
 以下のビルド手順はソースから開発する場合のものです。
 
-化学スペクトルと時系列の解析用はじむプラグイン。macOS、C++17、Apple Accelerate
-（vDSP・BLAS・LAPACK）を使用します。実行時にPythonや別パッケージは不要です。
+化学スペクトルと時系列の解析用はじむプラグイン。C++17 を使用します。
+FFT は macOS では vDSP、他の OS では内蔵の基数2 FFT を使用し、任意長に Bluestein 法で対応します。
 
 ```sh
 make
@@ -22,7 +22,21 @@ make test HAJIMU=../../../jp/nihongo
 ```
 
 テストだけがPython 3標準ライブラリを使用します。はじむ v1.6.0 で確認済み。
-ビルドには新LAPACK APIを含むmacOS SDKが必要です。
+平滑化・ベースライン補正には BLAS と LAPACK を使います。
+
+- macOS: 新 LAPACK API 対応 SDK と Accelerate を使う。
+- Ubuntu 24.04: ビルド時に `libopenblas-dev` と `liblapacke-dev`（lapack.h 用）が必要。
+  リンクは `-lopenblas`。実行時は `libopenblas0` 系の共有ライブラリが必要。
+- Windows x64: MSYS2 UCRT64 の `mingw-w64-ucrt-x86_64-openblas` を使う。
+  実行時は `libopenblas.dll` と依存 DLL が見つかるよう UCRT64 の bin を PATH に含める。
+  両 OS とも整数引数が32ビットの通常版（LP64）を使用し、ILP64 は使用しない。
+
+テストは `make test HAJIMU=/absolute/path/to/nihongo`。Windows では UCRT64 の
+ネイティブ Python 3 を使い、`make test HAJIMU=C:/tools/hajimu.exe` とする。
+必要なら `PYTHON=python3` を実行ファイルのパスで上書きできる。
+
+macOS で移植版 FFT を検証する場合は `make -B test CPPFLAGS=-DHAJIMU_PORTABLE_FFT`。
+通常版に戻すときも `make -B` で再ビルドします。
 
 ## 使用例
 
