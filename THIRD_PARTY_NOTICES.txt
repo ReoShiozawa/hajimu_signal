@@ -1,0 +1,7 @@
+hajimu_signal uses Apple's Accelerate framework (vDSP, BLAS and LAPACK)
+as a dynamically linked macOS system framework. No Apple framework binary
+or source code is redistributed with this package.
+Framework documentation: https://developer.apple.com/accelerate/
+
+The bundled Hajimu SDK headers and shared package helpers are from the
+Hajimu project. See LICENSE for the MIT license and copyright notice.

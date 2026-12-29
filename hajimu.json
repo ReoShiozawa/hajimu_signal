@@ -1,0 +1,15 @@
+{
+  "schema_version": 2,
+  "name": "hajimu_signal",
+  "version": "0.1.0",
+  "description": "化学スペクトル・時系列の周波数解析、補正とピーク定量",
+  "author": "Reo Shiozawa",
+  "license": "MIT",
+  "language": "C++17",
+  "entry": "hajimu_signal.hjp",
+  "platforms": [
+    "macos"
+  ],
+  "dependencies": {},
+  "build": "make"
+}
