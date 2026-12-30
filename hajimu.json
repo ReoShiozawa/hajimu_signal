@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "name": "hajimu_signal",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "化学スペクトル・時系列の周波数解析、補正とピーク定量",
   "author": "Reo Shiozawa",
   "license": "MIT",

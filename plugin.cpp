@@ -48,7 +48,10 @@ static Value result(const Vec& v){
     return out;
 }
 #include "fourier.hpp"
+#include "correlation.hpp"
+#include "time_frequency.hpp"
 #include "filters.hpp"
+#include "fir.hpp"
 #include "peaks.hpp"
 
 static Value inverseReal(int n,Args a){return transform<true,true>(n,a);}
@@ -62,7 +65,19 @@ PLUGIN("hajimu_signal",
     API("振幅スペクトル","amplitude",oneSided<false>,1),
     API("パワースペクトル密度","periodogram",oneSided<true>,2),
     API("平均スペクトル密度","welch",welch,4),
+    API("短時間フーリエ変換","stft",analyzeFrames<false>,4),
+    API("逆短時間フーリエ変換","istft",synthesizeFrames,5),
+    API("スペクトログラム","spectrogram",analyzeFrames<true>,4),
+    API("帯域パワー","bandpower",bandpower,5),
+    API("相互相関","cross_correlation",correlate<false>,3),
+    API("遅延推定","estimate_delay",correlate<true>,3),
     API("窓関数","window",windowed,2),
+    API("低域通過FIR","fir_lowpass",designFir<FirBand::Low>,3),
+    API("高域通過FIR","fir_highpass",designFir<FirBand::High>,3),
+    API("帯域通過FIR","fir_bandpass",designFir<FirBand::Band>,4),
+    API("FIRフィルター","fir_filter",filterFir<false>,2),
+    API("FIR分割処理","fir_block",filterFir<true>,3),
+    API("FIR周波数応答","fir_response",firResponse,3),
     API("移動平均","moving_average",moving,2),
     API("平滑化","savgol",savgol,3),
     API("ベースライン","baseline",asls<false>,4),
